@@ -1,0 +1,16 @@
+[project]
+name = "text-stylometry-detector"
+version = "0.2.0"
+description = "Detecção de similaridade estilométrica (COH-PIAH) com CLI e interface web"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+stylometry = "stylometry.cli:main"
+stylometry-web = "stylometry.web:main"
+
+[tool.setuptools.package-data]
+stylometry = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

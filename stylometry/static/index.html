@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Detector de Estilometria</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d2330;--mute:#667085;--line:#e4e2da;--acc:#2f5bea;--acc2:#e8eefe;--ok:#15803d;--warn:#b45309;--bar:#c9d3f5}
+@media (prefers-color-scheme:dark){:root{--bg:#12141a;--card:#1b1e27;--ink:#eceef4;--mute:#98a1b3;--line:#2b3040;--acc:#7b9bff;--acc2:#252c47;--ok:#4ade80;--warn:#fbbf24;--bar:#33406e}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:28px 24px 8px;max-width:1180px;margin:auto}
+h1{margin:0;font-size:24px;letter-spacing:-.01em}
+header p{margin:4px 0 0;color:var(--mute)}
+main{max-width:1180px;margin:auto;padding:16px 24px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 12px}
+.tabs{display:inline-flex;background:var(--bg);border-radius:10px;padding:3px;margin-bottom:12px}
+.tabs button{border:0;background:none;color:var(--mute);padding:6px 14px;border-radius:8px;font:inherit;cursor:pointer}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+textarea{width:100%;min-height:110px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);font:inherit}
+textarea:focus,input:focus{outline:2px solid var(--acc);outline-offset:1px}
+.sig{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sig label{font-size:12px;color:var(--mute)}
+.sig input{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.cand{margin-bottom:10px;position:relative}
+.cand b{font-size:12px;color:var(--mute)}
+.cand .x{position:absolute;right:6px;top:0;border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+button.pri{background:var(--acc);color:#fff;border:0;padding:10px 20px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+@media(prefers-color-scheme:dark){button.pri{color:#0b1020}}
+button.sec{background:none;border:1px solid var(--line);color:var(--ink);padding:8px 14px;border-radius:10px;font:inherit;cursor:pointer}
+.chk{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:13px}
+.winner{background:var(--acc2);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.winner big{display:block;font-size:20px;font-weight:700}
+.winner span{color:var(--mute);font-size:13px}
+.item{margin:10px 0}
+.item .t{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;gap:10px}
+.item .t .d{font-weight:600;font-variant-numeric:tabular-nums}
+.item .s{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:10px;background:var(--bg);border-radius:6px;margin-top:4px;overflow:hidden}
+.bar div{height:100%;background:var(--bar)}
+.item.first .bar div{background:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:500}
+td.best{color:var(--ok);font-weight:600}
+td.worst{color:var(--warn)}
+.pct{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.pct small{font-size:15px;font-weight:600;color:var(--mute);letter-spacing:0}
+.win{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--bg)}
+.badge.hi{color:var(--ok)}.badge.mid{color:var(--warn)}.badge.lo{color:#dc2626}
+td small{display:block;font-size:11px;font-weight:600}
+th small{display:block;font-size:10px;font-weight:400;color:var(--mute);white-space:nowrap}
+.gloss{grid-column:1/-1}
+.gl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:860px){.gl{grid-template-columns:1fr}}
+.gl div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.gl b{display:inline-block;background:var(--acc);color:#fff;border-radius:6px;padding:0 7px;font-size:12px;margin-right:6px}
+@media(prefers-color-scheme:dark){.gl b{color:#0b1020}}
+.gl strong{font-size:14px}.gl p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.err{color:#dc2626;margin-top:8px;min-height:1.2em}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>Detector de Estilometria</h1>
+  <p>Descubra qual texto mais se parece com a assinatura de um autor (método COH-PIAH).</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1 · Referência</h2>
+    <div class="tabs"><button id="tTexto" class="on">Texto do autor</button><button id="tNum">Assinatura (6 valores)</button></div>
+    <div id="boxTexto"><textarea id="refTexto" placeholder="Cole aqui um texto representativo do autor…"></textarea></div>
+    <div id="boxNum" class="sig" hidden></div>
+
+    <h2 style="margin-top:20px">2 · Textos candidatos</h2>
+    <div id="cands"></div>
+    <div class="row">
+      <button class="sec" id="add">+ Adicionar texto</button>
+      <button class="sec" id="ex">Carregar exemplo</button>
+    </div>
+    <div class="row">
+      <button class="pri" id="go">Analisar</button>
+      <label class="chk"><input type="checkbox" id="norm"> Normalizar escala dos traços</label>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+  </section>
+
+  <section class="card" id="out" aria-live="polite">
+    <h2>Resultado</h2>
+    <div class="empty">Preencha os dados e clique em <b>Analisar</b>.</div>
+  </section>
+<section class="card gloss"><h2>O que significa cada sigla</h2><div class="gl"><div><b>WAL</b><strong>Tamanho das palavras</strong><p>Média de letras por palavra. Valores altos indicam vocabulário mais formal ou técnico.</p></div><div><b>TTR</b><strong>Variedade de vocabulário</strong><p>Palavras diferentes ÷ total de palavras. Perto de 1 = quase não repete palavras.</p></div><div><b>HLR</b><strong>Palavras raras</strong><p>Palavras que aparecem uma única vez ÷ total. Mede originalidade do vocabulário.</p></div><div><b>SAL</b><strong>Tamanho das sentenças</strong><p>Média de caracteres entre um ponto final (. ! ?) e outro. Mostra se o autor escreve frases curtas ou longas.</p></div><div><b>SAC</b><strong>Complexidade das sentenças</strong><p>Quantos trechos (separados por , : ;) cada sentença tem em média. Mais trechos = construção mais elaborada.</p></div><div><b>PAL</b><strong>Tamanho dos trechos</strong><p>Média de caracteres de cada trecho entre vírgulas, dois-pontos ou ponto e vírgula.</p></div></div><p style="color:var(--mute);font-size:13px;margin:12px 0 0"><b>Compatibilidade</b> = média, nas 6 métricas, de quanto cada valor se aproxima do valor da referência (100% = idêntico). Acima de 80% é muito compatível; abaixo de 50%, pouco.</p></section>
+</main>
+
+<script>
+const T=["WAL","TTR","HLR","SAL","SAC","PAL"];
+const $=s=>document.querySelector(s);
+let modo="texto";
+$("#boxNum").innerHTML=T.map(t=>`<div><label>${t}</label><input data-t="${t}" inputmode="decimal" placeholder="0"></div>`).join("");
+
+function setModo(m){modo=m;$("#tTexto").classList.toggle("on",m=="texto");$("#tNum").classList.toggle("on",m!="texto");
+  $("#boxTexto").hidden=m!="texto";$("#boxNum").hidden=m=="texto"}
+$("#tTexto").onclick=()=>setModo("texto");$("#tNum").onclick=()=>setModo("num");
+
+function renum(){document.querySelectorAll(".cand").forEach((c,i)=>c.querySelector("b").textContent="Texto "+(i+1))}
+function addCand(v=""){
+  const d=document.createElement("div");d.className="cand";
+  d.innerHTML=`<b></b><button class="x" title="Remover" aria-label="Remover texto">×</button><textarea placeholder="Cole o texto a analisar…"></textarea>`;
+  d.querySelector("textarea").value=v;
+  d.querySelector(".x").onclick=()=>{d.remove();renum()};
+  $("#cands").append(d);renum();
+}
+$("#add").onclick=()=>addCand();
+$("#ex").onclick=()=>{
+  setModo("texto");
+  $("#refTexto").value="Navegadores antigos, tinham uma ideia fixa: a de que o mar, ao fim do horizonte, escondia monstros. Ninguém, porém, os vira. Mesmo assim, partiam; levavam pouco, esperavam muito. O vento, companheiro fiel, empurrava as velas, e as noites, longas e estreladas, ensinavam a paciência.";
+  $("#cands").innerHTML="";
+  addCand("O sistema operacional gerencia processos e memória. Cada tarefa recebe uma fatia de tempo do processador. Quando a fila cresce, o escalonador reorganiza prioridades. Tudo isso acontece em milissegundos.");
+  addCand("Os pescadores, cansados da longa travessia, recolhiam as redes ao entardecer; o mar, calmo e dourado, parecia agradecer. Ninguém falava, porém todos sabiam: o dia, mais uma vez, fora generoso.");
+  addCand("Compre agora! Oferta imperdível! Frete grátis em todo o site. Aproveite! Só hoje, com desconto. Corra!");
+};
+addCand();addCand();
+
+$("#go").onclick=async()=>{
+  $("#err").textContent="";
+  const body={modo:modo=="texto"?"texto":"valores",normalizar:$("#norm").checked,
+    textos:[...document.querySelectorAll(".cand textarea")].map(t=>t.value),
+    referencia_texto:$("#refTexto").value,
+    referencia_valores:[...document.querySelectorAll("#boxNum input")].map(i=>i.value||"0")};
+  try{
+    const r=await fetch("/api/analisar",{method:"POST",body:JSON.stringify(body)});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.erro);
+    render(j);
+  }catch(e){$("#err").textContent=e.message||"Erro inesperado."}
+};
+
+const f=(v,d=2)=>Number(v).toFixed(d);
+const NOMES={WAL:"tam. palavra",TTR:"variedade",HLR:"raras",SAL:"tam. sentença",SAC:"complexidade",PAL:"tam. trecho"};
+const pc=v=>Math.round(v*100);
+const nivel=v=>v>=.8?["hi","Muito compatível"]:v>=.5?["mid","Parcialmente compatível"]:["lo","Pouco compatível"];
+const cor=v=>v>=.8?"var(--ok)":v>=.5?"var(--warn)":"#dc2626";
+function render(j){
+  const r=j.ranking,w=r[0],[nc,nt]=nivel(w.compat);
+  const conf=r.length>1?` · vantagem sobre o 2º: ${Math.round(j.confianca*100)}%`:"";
+  let h=`<h2>Resultado</h2><div class="winner"><span>Mais parecido com a referência</span><div class="win"><big>Texto ${w.indice}</big><div class="pct">${pc(w.compat)}%<small> compatível</small></div></div><span><span class="badge ${nc}">${nt}</span>${conf}</span></div>`;
+  h+=r.map((x,i)=>{const [c,t]=nivel(x.compat);return `<div class="item ${i==0?"first":""}"><div class="t"><span>${i+1}º · Texto ${x.indice} <span class="badge ${c}">${t}</span></span><span class="d">${pc(x.compat)}%</span></div><span class="s">${esc(x.trecho)}…</span><div class="bar"><div style="width:${Math.max(3,pc(x.compat))}%"></div></div></div>`}).join("");
+  h+=`<h2 style="margin-top:20px">Comparação por métrica</h2><table><tr><th></th>${j.tracos.map(t=>`<th title="${j.descricao[t]}">${t}<small>${NOMES[t]}</small></th>`).join("")}</tr>`;
+  h+=`<tr><td><b>Referência</b></td>${j.referencia.map(v=>`<td>${f(v)}</td>`).join("")}</tr>`;
+  r.forEach(x=>{h+=`<tr><td>Texto ${x.indice}</td>${x.assinatura.map((v,i)=>{const c=x.compat_tracos[i];return `<td>${f(v)}<small style="color:${cor(c)}">${pc(c)}%</small></td>`}).join("")}</tr>`});
+  h+=`</table><p style="color:var(--mute);font-size:12px;margin:8px 0 0">A % abaixo de cada valor mostra o quanto aquela métrica se aproxima da referência.</p>`;
+  $("#out").innerHTML=h;
+}
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+</script>
+</body>
+</html>
