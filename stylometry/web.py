@@ -6,15 +6,26 @@ import json
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from .core import DESCRICAO, TRACOS, calcula_assinatura, parse_assinatura, ranking
+from .core import DESCRICAO, TRACOS, calcula_assinatura, confianca, parse_assinatura, ranking
 
 STATIC = Path(__file__).parent / "static"
 MAX_BODY = 5_000_000
 
+CRITERIOS = {
+    "compat": "compatibilidade relativa",
+    "distancia": "distância com escala normalizada",
+}
+
 
 def analisa(payload: dict) -> dict:
-    textos = [t for t in payload.get("textos", []) if str(t).strip()]
+    if not isinstance(payload, dict):
+        raise ValueError("Requisição inválida: esperado um objeto JSON.")
+    brutos = payload.get("textos", [])
+    if not isinstance(brutos, list):
+        raise ValueError("'textos' deve ser uma lista.")
+    textos = [str(t) for t in brutos if str(t).strip()]
     if not textos:
         raise ValueError("Informe ao menos um texto candidato.")
     if payload.get("modo") == "texto":
@@ -23,14 +34,22 @@ def analisa(payload: dict) -> dict:
             raise ValueError("Informe o texto de referência.")
         ref = calcula_assinatura(txt)
     else:
-        ref = parse_assinatura(payload.get("referencia_valores", []))
-    res = ranking(textos, ref, bool(payload.get("normalizar")), por="compat")
+        valores = payload.get("referencia_valores", [])
+        if not isinstance(valores, list):
+            raise ValueError("'referencia_valores' deve ser uma lista de 6 números.")
+        ref = parse_assinatura(valores)
+
+    # "Normalizar" troca o critério: a escala só existe na distância, então a ordenação
+    # passa a ser pela distância normalizada. Sem ela, ordena pela compatibilidade relativa.
+    normalizar = bool(payload.get("normalizar"))
+    por = "distancia" if normalizar else "compat"
+    res = ranking(textos, ref, normalizar=normalizar, por=por)
     return {
         "tracos": list(TRACOS),
         "descricao": DESCRICAO,
         "referencia": ref,
-        "confianca": (max(0.0, (res[0].compat - res[1].compat) / res[0].compat)
-                      if len(res) > 1 and res[0].compat else 1.0),
+        "criterio": CRITERIOS[por],
+        "confianca": confianca(res, por),
         "ranking": [{"indice": r.indice, "distancia": r.distancia, "assinatura": r.assinatura,
                      "contribuicoes": r.contribuicoes, "compat": r.compat,
                      "compat_tracos": r.compat_tracos, "trecho": r.texto[:90]} for r in res],
@@ -45,30 +64,37 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _erro(self, code: int, msg: str):
+        self._send(code, json.dumps({"erro": msg}, ensure_ascii=False).encode())
+
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        if urlsplit(self.path).path in ("/", "/index.html"):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
         else:
-            self._send(404, b'{"erro":"nao encontrado"}')
+            self._erro(404, "não encontrado")
 
     def do_POST(self):
-        if self.path != "/api/analisar":
-            return self._send(404, b'{"erro":"nao encontrado"}')
+        if urlsplit(self.path).path != "/api/analisar":
+            return self._erro(404, "não encontrado")
         try:
             n = int(self.headers.get("Content-Length", 0))
+            if n < 0:
+                raise ValueError("Content-Length inválido.")
             if n > MAX_BODY:
                 raise ValueError("Requisição grande demais.")
             out = analisa(json.loads(self.rfile.read(n) or b"{}"))
-            self._send(200, json.dumps(out).encode())
-        except (ValueError, json.JSONDecodeError) as e:
-            self._send(400, json.dumps({"erro": str(e)}, ensure_ascii=False).encode())
+            self._send(200, json.dumps(out, ensure_ascii=False).encode())
+        except (ValueError, TypeError, json.JSONDecodeError) as e:
+            self._erro(400, str(e))
+        except Exception:  # nunca derrubar a conexão sem resposta
+            self._erro(500, "Erro interno.")
 
     def log_message(self, *a):  # silencioso
         pass
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser(description="Interface web local do detector de estilo")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-browser", action="store_true")
     a = p.parse_args(argv)

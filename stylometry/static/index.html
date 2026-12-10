@@ -149,7 +149,7 @@ const nivel=v=>v>=.8?["hi","Muito compatível"]:v>=.5?["mid","Parcialmente compa
 const cor=v=>v>=.8?"var(--ok)":v>=.5?"var(--warn)":"#dc2626";
 function render(j){
   const r=j.ranking,w=r[0],[nc,nt]=nivel(w.compat);
-  const conf=r.length>1?` · vantagem sobre o 2º: ${Math.round(j.confianca*100)}%`:"";
+  const conf=(r.length>1?` · vantagem sobre o 2º: ${Math.round(j.confianca*100)}%`:"")+` · critério: ${esc(j.criterio)}`;
   let h=`<h2>Resultado</h2><div class="winner"><span>Mais parecido com a referência</span><div class="win"><big>Texto ${w.indice}</big><div class="pct">${pc(w.compat)}%<small> compatível</small></div></div><span><span class="badge ${nc}">${nt}</span>${conf}</span></div>`;
   h+=r.map((x,i)=>{const [c,t]=nivel(x.compat);return `<div class="item ${i==0?"first":""}"><div class="t"><span>${i+1}º · Texto ${x.indice} <span class="badge ${c}">${t}</span></span><span class="d">${pc(x.compat)}%</span></div><span class="s">${esc(x.trecho)}…</span><div class="bar"><div style="width:${Math.max(3,pc(x.compat))}%"></div></div></div>`}).join("");
   h+=`<h2 style="margin-top:20px">Comparação por métrica</h2><table><tr><th></th>${j.tracos.map(t=>`<th title="${j.descricao[t]}">${t}<small>${NOMES[t]}</small></th>`).join("")}</tr>`;

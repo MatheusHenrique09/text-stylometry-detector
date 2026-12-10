@@ -11,8 +11,9 @@ Assinatura = [WAL, TTR, HLR, SAL, SAC, PAL]
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence
+from typing import List, Optional, Sequence
 
 TRACOS = ("WAL", "TTR", "HLR", "SAL", "SAC", "PAL")
 DESCRICAO = {
@@ -28,18 +29,48 @@ Assinatura = List[float]
 
 _RE_SENTENCA = re.compile(r"[.!?…]+")
 _RE_FRASE = re.compile(r"[,:;]+")
-# palavra = letras/dígitos, aceitando hífen e apóstrofo internos (guarda-chuva, d'água)
-_RE_PALAVRA = re.compile(r"\w+(?:[-']\w+)*", re.UNICODE)
+# palavra = letras/dígitos (sem "_"), aceitando hífen e apóstrofo (reto ou tipográfico)
+# internos (guarda-chuva, d'água, d’água) e números decimais (3.50, 3,50).
+_RE_PALAVRA = re.compile(r"\d+(?:[.,]\d+)+|[^\W_]+(?:[-'’][^\W_]+)*", re.UNICODE)
+
+# Abreviações comuns que terminam em ponto sem encerrar a sentença.
+_ABREVIACOES = (
+    "sr", "sra", "srta", "dr", "dra", "prof", "profa", "av", "exmo", "exma",
+    "sto", "sta", "ltda", "cia", "cap", "pág", "págs",
+)
+_RE_ABREV = re.compile(r"\b(" + "|".join(_ABREVIACOES) + r")\.", re.IGNORECASE)
+_RE_DEC_PONTO = re.compile(r"(?<=\d)\.(?=\d)")
+_RE_DEC_VIRGULA = re.compile(r"(?<=\d),(?=\d)")
+_PONTO, _VIRGULA = "\ue000", "\ue001"  # marcadores privados (nunca aparecem em texto real)
+
+
+def _protege(texto: str, virgula: bool = True) -> str:
+    """Esconde pontos/vírgulas que não são separadores (abreviações e decimais)."""
+    texto = _RE_ABREV.sub(lambda m: m.group(1) + _PONTO, texto)
+    texto = _RE_DEC_PONTO.sub(_PONTO, texto)
+    return _RE_DEC_VIRGULA.sub(_VIRGULA, texto) if virgula else texto
+
+
+def _restaura(texto: str) -> str:
+    return texto.replace(_PONTO, ".").replace(_VIRGULA, ",")
 
 
 def separa_sentencas(texto: str) -> List[str]:
-    """Divide em sentenças (. ! ? …), descartando vazias e espaços nas bordas."""
-    return [s.strip() for s in _RE_SENTENCA.split(texto) if s.strip()]
+    """Divide em sentenças (. ! ? …), descartando vazias e espaços nas bordas.
+
+    Abreviações (Sr., Dra., Prof. ...) e números decimais (3.50) não encerram sentença.
+    """
+    partes = _RE_SENTENCA.split(_protege(texto))
+    return [_restaura(s).strip() for s in partes if s.strip()]
 
 
 def separa_frases(sentenca: str) -> List[str]:
-    """Divide uma sentença em frases (, : ;), descartando vazias."""
-    return [f.strip() for f in _RE_FRASE.split(sentenca) if f.strip()]
+    """Divide uma sentença em frases (, : ;), descartando vazias.
+
+    Vírgula decimal (3,50) não separa frases.
+    """
+    partes = _RE_FRASE.split(_protege(sentenca))
+    return [_restaura(f).strip() for f in partes if f.strip()]
 
 
 def separa_palavras(frase: str) -> List[str]:
@@ -53,13 +84,17 @@ def _normaliza(p: str) -> str:
 
 def n_palavras_unicas(palavras: Sequence[str]) -> int:
     """Hapax legomena: palavras com frequência exatamente 1."""
-    from collections import Counter
     return sum(1 for c in Counter(map(_normaliza, palavras)).values() if c == 1)
 
 
 def n_palavras_diferentes(palavras: Sequence[str]) -> int:
     """Tamanho do vocabulário (tipos distintos)."""
     return len({_normaliza(p) for p in palavras})
+
+
+def conta_palavras(texto: str) -> int:
+    """Número de palavras do texto (mesma tokenização da assinatura)."""
+    return len(separa_palavras(texto))
 
 
 def calcula_assinatura(texto: str) -> Assinatura:
@@ -92,7 +127,8 @@ def compara_assinaturas(a: Sequence[float], b: Sequence[float],
     return sum(_contrib(a, b, escala)) / 6.0
 
 
-def _contrib(a, b, escala):
+def _contrib(a: Sequence[float], b: Sequence[float],
+             escala: Optional[Sequence[float]]) -> List[float]:
     out = []
     for i in range(6):
         d = abs(a[i] - b[i])
@@ -159,11 +195,21 @@ def avalia_textos(textos: Sequence[str], ass_ref: Sequence[float],
     return r[0].indice if r else 0
 
 
-def confianca(res: Sequence[Resultado]) -> float:
-    """Margem relativa entre 1º e 2º colocado (0 = empate, 1 = muito distinto)."""
-    if len(res) < 2 or res[1].distancia == 0:
-        return 1.0 if res else 0.0
-    return max(0.0, min(1.0, (res[1].distancia - res[0].distancia) / res[1].distancia))
+def confianca(res: Sequence[Resultado], por: str = "distancia") -> float:
+    """Margem relativa entre 1º e 2º colocado (0 = empate, 1 = muito distinto).
+
+    `por` deve ser o mesmo critério usado no `ranking`: "distancia" (menor é melhor)
+    ou "compat" (maior é melhor).
+    """
+    if not res:
+        return 0.0
+    if len(res) < 2:
+        return 1.0
+    if por == "compat":
+        a, b = res[0].compat, res[1].compat
+        return 1.0 if a == 0 else max(0.0, min(1.0, (a - b) / a))
+    a, b = res[0].distancia, res[1].distancia
+    return 1.0 if b == 0 else max(0.0, min(1.0, (b - a) / b))
 
 
 def parse_assinatura(valores: Sequence) -> Assinatura:

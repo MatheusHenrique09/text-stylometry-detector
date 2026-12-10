@@ -1,13 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "text-stylometry-detector"
-version = "0.2.0"
+version = "0.3.0"
 description = "Detecção de similaridade estilométrica (COH-PIAH) com CLI e interface web"
+readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.9"
 dependencies = []
+keywords = ["estilometria", "stylometry", "nlp", "português", "coh-piah"]
 
 [project.scripts]
 stylometry = "stylometry.cli:main"
 stylometry-web = "stylometry.web:main"
+
+[tool.setuptools]
+packages = ["stylometry"]
 
 [tool.setuptools.package-data]
 stylometry = ["static/*.html"]
