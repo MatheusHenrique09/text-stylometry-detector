@@ -195,3 +195,28 @@ def test_cli_json_e_erros(tmp_path, capsys):
     assert dados["criterio"] == "compat" and len(dados["ranking"]) == 1
     assert main(["--sig", "1,2", str(a)]) == 2                      # assinatura inválida
     assert main(["--sig", "4,0.6,0.4,50,2,25", str(tmp_path / "x.txt")]) == 2  # arquivo ausente
+
+
+# ---------------------------------------------------------------- v0.3.1
+def test_etc_no_meio_da_frase_nao_encerra_sentenca():
+    assert separa_sentencas("Comprou pão, leite etc. e saiu cedo.") == \
+        ["Comprou pão, leite etc. e saiu cedo"]
+    # no fim da sentença (seguido de maiúscula), continua encerrando
+    assert separa_sentencas("Comprou pão, leite etc. Depois saiu.") == \
+        ["Comprou pão, leite etc", "Depois saiu"]
+
+
+def test_hlr_descricao_correta():
+    from stylometry.core import DESCRICAO
+    assert "Legomena" in DESCRICAO["HLR"]
+
+
+def test_web_avisa_texto_curto_e_nao_avisa_texto_longo():
+    curto = analisa({"modo": "valores", "referencia_valores": [4.5, .6, .4, 60, 2, 30],
+                     "textos": ["Texto bem curto."]})
+    assert curto["avisos"] and "Texto 1" in curto["avisos"][0]
+    longo = " ".join(f"palavra{i}" for i in range(150)) + "."
+    ok = analisa({"modo": "texto", "referencia_texto": longo, "textos": [longo]})
+    assert ok["avisos"] == []
+    ref_curta = analisa({"modo": "texto", "referencia_texto": "Oi, tudo bem.", "textos": [longo]})
+    assert any("referência" in a for a in ref_curta["avisos"])

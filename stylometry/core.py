@@ -19,7 +19,7 @@ TRACOS = ("WAL", "TTR", "HLR", "SAL", "SAC", "PAL")
 DESCRICAO = {
     "WAL": "Tamanho médio de palavra",
     "TTR": "Relação Type-Token",
-    "HLR": "Razão Hapax Legomana",
+    "HLR": "Razão Hapax Legomena",
     "SAL": "Tamanho médio de sentença",
     "SAC": "Complexidade da sentença",
     "PAL": "Tamanho médio de frase",
@@ -39,6 +39,8 @@ _ABREVIACOES = (
     "sto", "sta", "ltda", "cia", "cap", "pág", "págs",
 )
 _RE_ABREV = re.compile(r"\b(" + "|".join(_ABREVIACOES) + r")\.", re.IGNORECASE)
+# "etc." só é abreviação no meio da frase: seguido de minúscula ou de , ; :
+_RE_ETC = re.compile(r"\b([Ee][Tt][Cc])\.(?=\s*[,;:a-zà-ÿ])")
 _RE_DEC_PONTO = re.compile(r"(?<=\d)\.(?=\d)")
 _RE_DEC_VIRGULA = re.compile(r"(?<=\d),(?=\d)")
 _PONTO, _VIRGULA = "\ue000", "\ue001"  # marcadores privados (nunca aparecem em texto real)
@@ -47,6 +49,7 @@ _PONTO, _VIRGULA = "\ue000", "\ue001"  # marcadores privados (nunca aparecem em 
 def _protege(texto: str, virgula: bool = True) -> str:
     """Esconde pontos/vírgulas que não são separadores (abreviações e decimais)."""
     texto = _RE_ABREV.sub(lambda m: m.group(1) + _PONTO, texto)
+    texto = _RE_ETC.sub(lambda m: m.group(1) + _PONTO, texto)
     texto = _RE_DEC_PONTO.sub(_PONTO, texto)
     return _RE_DEC_VIRGULA.sub(_VIRGULA, texto) if virgula else texto
 

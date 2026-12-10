@@ -1,7 +1,7 @@
 # 🔎 text-stylometry-detector
 
 [![CI](https://github.com/MatheusHenrique09/text-stylometry-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/MatheusHenrique09/text-stylometry-detector/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Dependências](https://img.shields.io/badge/depend%C3%AAncias-nenhuma-brightgreen)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-lightgrey)
 
@@ -22,7 +22,7 @@ Tudo em Python puro (somente biblioteca padrão), com **CLI**, **interface web l
 - [Limitações](#limitações)
 - [Estrutura do projeto](#estrutura-do-projeto)
 - [Testes](#testes)
-- [O que mudou na v0.3](#o-que-mudou-na-v03)
+- [Changelog](#changelog)
 - [Roadmap](#roadmap)
 - [Licença](#licença)
 
@@ -42,7 +42,7 @@ O texto é dividido em **sentenças** (separadas por `. ! ? …`) e as sentença
 |-------|------|---------|
 | **WAL** | Tamanho médio de palavra | soma dos caracteres das palavras ÷ nº de palavras |
 | **TTR** | Relação Type-Token | palavras diferentes ÷ nº de palavras |
-| **HLR** | Razão Hapax Legomana | palavras que aparecem **uma única vez** ÷ nº de palavras |
+| **HLR** | Razão Hapax Legomena | palavras que aparecem **uma única vez** ÷ nº de palavras |
 | **SAL** | Tamanho médio de sentença | soma dos caracteres das sentenças ÷ nº de sentenças |
 | **SAC** | Complexidade da sentença | nº de frases ÷ nº de sentenças |
 | **PAL** | Tamanho médio de frase | soma dos caracteres das frases ÷ nº de frases |
@@ -57,7 +57,7 @@ Detalhes da tokenização:
 
 ## Instalação
 
-Requer Python 3.9 ou superior e nenhuma biblioteca externa.
+Requer Python 3.10 ou superior e nenhuma biblioteca externa.
 
 ```bash
 git clone https://github.com/MatheusHenrique09/text-stylometry-detector.git
@@ -158,11 +158,11 @@ Onde cada um é usado:
 
 ## Limitações
 
-- **Textos curtos são instáveis.** Abaixo de ~100 palavras, TTR e HLR variam demais para comparar. Textos com milhares de palavras dão resultados bem mais estáveis.
+- **Textos curtos são instáveis.** Abaixo de ~100 palavras, TTR e HLR variam demais para comparar, e a CLI e a interface web exibem um aviso. Textos com milhares de palavras dão resultados bem mais estáveis.
 - **Poucas métricas.** Seis traços de superfície capturam estilo de forma grosseira. Gênero, tema e época do texto influenciam tanto quanto o autor.
-- **Não é prova de autoria.** O resultado é um indício de similaridade, não uma identificação. Não use como evidência isolada.
+- **Não é prova de autoria.** O resultado é um indício de similaridade, não uma identificação (a interface repete esse aviso junto do resultado). Não use como evidência isolada.
 - **Sem validação em corpus rotulado.** Os limiares de "muito compatível" na interface (80% / 50%) são heurísticos.
-- **Divisão de sentenças por regex.** Cobre abreviações comuns e decimais, mas não é um segmentador linguístico completo (por exemplo, `etc.` no meio de frase encerra a sentença).
+- **Divisão de sentenças por regex.** Cobre abreviações comuns, decimais e `etc.` no meio da frase, mas não é um segmentador linguístico completo (abreviações menos comuns ou siglas com ponto ainda podem quebrar a sentença).
 - **Foco em português.** A tokenização funciona com acentos e Unicode, mas as heurísticas de abreviação são do português.
 
 ## Estrutura do projeto
@@ -176,6 +176,7 @@ text-stylometry-detector/
 │   └── static/index.html
 ├── examples/           # textos de exemplo (referência e candidatos)
 ├── tests/test_core.py  # núcleo, CLI e servidor HTTP
+├── CHANGELOG.md
 ├── docs/interface.png
 ├── .github/workflows/ci.yml
 └── pyproject.toml
@@ -188,17 +189,11 @@ pip install pytest
 python -m pytest
 ```
 
-A suíte cobre tokenização (abreviações, decimais, apóstrofos), cálculo das métricas, ranking, confiança, a CLI e o servidor HTTP (payloads inválidos, `Content-Length` negativo, query string). O CI roda em Python 3.9, 3.11 e 3.13.
+A suíte cobre tokenização (abreviações, decimais, apóstrofos), cálculo das métricas, ranking, confiança, a CLI e o servidor HTTP (payloads inválidos, `Content-Length` negativo, query string). O CI roda em Python 3.10, 3.11 e 3.13.
 
-## O que mudou na v0.3
+## Changelog
 
-- **Correção:** a opção *Normalizar* da interface web não tinha efeito sobre a ordem; agora ela troca o critério para distância normalizada e a interface mostra o critério usado.
-- **Correção:** a confiança tinha duas fórmulas diferentes (core e web); agora há uma só (`confianca(res, por)`).
-- **Correção:** abreviações (`Sr.`, `Dra.`...) e decimais (`3.50`, `3,50`) não quebram mais sentenças e frases.
-- **Correção:** apóstrofo tipográfico (`d’água`) e `_` tratados corretamente.
-- **Servidor mais robusto:** payload que não é objeto JSON, `Content-Length` negativo e query string (`/?x=1`) agora retornam respostas corretas em vez de derrubar a conexão ou dar 404.
-- **CLI:** opção `--por`, compatibilidade na saída, tratamento de erros (código 2) e aviso para textos curtos.
-- **Novo:** exemplos em `examples/`, CI com GitHub Actions, `pyproject.toml` com `build-system`, 25 testes.
+Veja o histórico de mudanças em [CHANGELOG.md](CHANGELOG.md).
 
 ## Roadmap
 

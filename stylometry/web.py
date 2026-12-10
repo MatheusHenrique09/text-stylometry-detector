@@ -8,9 +8,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .core import DESCRICAO, TRACOS, calcula_assinatura, confianca, parse_assinatura, ranking
+from .core import (DESCRICAO, TRACOS, calcula_assinatura, confianca, conta_palavras,
+                   parse_assinatura, ranking)
 
 STATIC = Path(__file__).parent / "static"
+MIN_PALAVRAS = 100  # abaixo disso TTR/HLR ficam pouco confiáveis
 MAX_BODY = 5_000_000
 
 CRITERIOS = {
@@ -28,11 +30,14 @@ def analisa(payload: dict) -> dict:
     textos = [str(t) for t in brutos if str(t).strip()]
     if not textos:
         raise ValueError("Informe ao menos um texto candidato.")
+    avisos = []
     if payload.get("modo") == "texto":
         txt = str(payload.get("referencia_texto", "")).strip()
         if not txt:
             raise ValueError("Informe o texto de referência.")
         ref = calcula_assinatura(txt)
+        if conta_palavras(txt) < MIN_PALAVRAS:
+            avisos.append(f"O texto de referência tem menos de {MIN_PALAVRAS} palavras.")
     else:
         valores = payload.get("referencia_valores", [])
         if not isinstance(valores, list):
@@ -41,6 +46,9 @@ def analisa(payload: dict) -> dict:
 
     # "Normalizar" troca o critério: a escala só existe na distância, então a ordenação
     # passa a ser pela distância normalizada. Sem ela, ordena pela compatibilidade relativa.
+    for i, t in enumerate(textos, 1):
+        if conta_palavras(t) < MIN_PALAVRAS:
+            avisos.append(f"O Texto {i} tem menos de {MIN_PALAVRAS} palavras.")
     normalizar = bool(payload.get("normalizar"))
     por = "distancia" if normalizar else "compat"
     res = ranking(textos, ref, normalizar=normalizar, por=por)
@@ -49,6 +57,7 @@ def analisa(payload: dict) -> dict:
         "descricao": DESCRICAO,
         "referencia": ref,
         "criterio": CRITERIOS[por],
+        "avisos": avisos,
         "confianca": confianca(res, por),
         "ranking": [{"indice": r.indice, "distancia": r.distancia, "assinatura": r.assinatura,
                      "contribuicoes": r.contribuicoes, "compat": r.compat,

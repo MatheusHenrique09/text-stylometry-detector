@@ -65,6 +65,7 @@ th small{display:block;font-size:10px;font-weight:400;color:var(--mute);white-sp
 .gl strong{font-size:14px}.gl p{margin:4px 0 0;font-size:13px;color:var(--mute)}
 .err{color:#dc2626;margin-top:8px;min-height:1.2em}
 .empty{color:var(--mute);padding:30px 0;text-align:center}
+.aviso{background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -150,12 +151,13 @@ const cor=v=>v>=.8?"var(--ok)":v>=.5?"var(--warn)":"#dc2626";
 function render(j){
   const r=j.ranking,w=r[0],[nc,nt]=nivel(w.compat);
   const conf=(r.length>1?` · vantagem sobre o 2º: ${Math.round(j.confianca*100)}%`:"")+` · critério: ${esc(j.criterio)}`;
-  let h=`<h2>Resultado</h2><div class="winner"><span>Mais parecido com a referência</span><div class="win"><big>Texto ${w.indice}</big><div class="pct">${pc(w.compat)}%<small> compatível</small></div></div><span><span class="badge ${nc}">${nt}</span>${conf}</span></div>`;
+  const av=(j.avisos||[]).length?`<div class="aviso" role="note"><b>Atenção:</b> ${j.avisos.map(esc).join(" ")} Com poucas palavras, TTR e HLR ficam instáveis e o resultado é pouco confiável.</div>`:"";
+  let h=`<h2>Resultado</h2>${av}<div class="winner"><span>Mais parecido com a referência</span><div class="win"><big>Texto ${w.indice}</big><div class="pct">${pc(w.compat)}%<small> compatível</small></div></div><span><span class="badge ${nc}">${nt}</span>${conf}</span></div>`;
   h+=r.map((x,i)=>{const [c,t]=nivel(x.compat);return `<div class="item ${i==0?"first":""}"><div class="t"><span>${i+1}º · Texto ${x.indice} <span class="badge ${c}">${t}</span></span><span class="d">${pc(x.compat)}%</span></div><span class="s">${esc(x.trecho)}…</span><div class="bar"><div style="width:${Math.max(3,pc(x.compat))}%"></div></div></div>`}).join("");
   h+=`<h2 style="margin-top:20px">Comparação por métrica</h2><table><tr><th></th>${j.tracos.map(t=>`<th title="${j.descricao[t]}">${t}<small>${NOMES[t]}</small></th>`).join("")}</tr>`;
   h+=`<tr><td><b>Referência</b></td>${j.referencia.map(v=>`<td>${f(v)}</td>`).join("")}</tr>`;
   r.forEach(x=>{h+=`<tr><td>Texto ${x.indice}</td>${x.assinatura.map((v,i)=>{const c=x.compat_tracos[i];return `<td>${f(v)}<small style="color:${cor(c)}">${pc(c)}%</small></td>`}).join("")}</tr>`});
-  h+=`</table><p style="color:var(--mute);font-size:12px;margin:8px 0 0">A % abaixo de cada valor mostra o quanto aquela métrica se aproxima da referência.</p>`;
+  h+=`</table><p style="color:var(--mute);font-size:12px;margin:8px 0 0">A % abaixo de cada valor mostra o quanto aquela métrica se aproxima da referência.</p><p class="aviso" style="margin-top:12px">Este resultado é um <b>indício de similaridade de estilo</b>, não uma prova de autoria. Tema, gênero e tamanho do texto influenciam tanto quanto o autor.</p>`;
   $("#out").innerHTML=h;
 }
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
